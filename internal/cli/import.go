@@ -42,7 +42,10 @@ but do not stop the import.`,
 			c.DryRun = dryRun
 
 			resource := args[0]
-			path := "/" + resource
+			path, pathErr := syncResourcePath(resource)
+			if pathErr != nil {
+				return fmt.Errorf("unknown resource %q: %w", resource, pathErr)
+			}
 
 			var reader io.Reader
 			if inputFile == "-" || inputFile == "" {

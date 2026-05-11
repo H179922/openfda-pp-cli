@@ -5,6 +5,7 @@ package cli
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 )
 
@@ -123,7 +124,15 @@ func buildOpenFDAParams(params map[string]string) map[string]string {
 	var searchParts []string
 	var dateRanges = make(map[string][2]string) // field -> [start, end]
 
-	for key, val := range params {
+	// Sort keys for deterministic output
+	sortedKeys := make([]string, 0, len(params))
+	for key := range params {
+		sortedKeys = append(sortedKeys, key)
+	}
+	sort.Strings(sortedKeys)
+
+	for _, key := range sortedKeys {
+		val := params[key]
 		if val == "" {
 			continue
 		}

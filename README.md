@@ -63,7 +63,7 @@ Get your API key from your API provider's developer portal. The key typically lo
 export FDA_API_KEY="<paste-your-key>"
 ```
 
-You can also persist this in your config file at ``.
+You can also persist this in your config file at `~/.config/openfda-pp-cli/config.json`.
 
 ### 3. Verify Setup
 
@@ -322,7 +322,7 @@ Verifies configuration, credentials, and connectivity to the API.
 
 ## Configuration
 
-Config file: ``
+Config file: `~/.config/openfda-pp-cli/config.json`
 
 Static request headers can be configured under `headers`; per-command header overrides take precedence.
 

@@ -76,7 +76,12 @@ and full resync. After archiving, use 'search' for instant full-text search.`,
 
 				count := 0
 				for {
-					data, fetchErr := c.Get("/"+resource, params)
+					apiPath, pathErr := syncResourcePath(resource)
+					if pathErr != nil {
+						fmt.Fprintf(cmd.ErrOrStderr(), "  warning: %s: %v\n", resource, pathErr)
+						break
+					}
+					data, fetchErr := c.Get(apiPath, params)
 					if fetchErr != nil {
 						fmt.Fprintf(cmd.ErrOrStderr(), "  warning: %s: %v\n", resource, fetchErr)
 						break
