@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"openfda-pp-cli/internal/cliutil"
 )
 
 // DeliverSink describes where command output should be routed when
@@ -44,8 +46,9 @@ func ParseDeliverSink(spec string) (DeliverSink, error) {
 			return DeliverSink{}, fmt.Errorf("--deliver file:<path> requires a path")
 		}
 	case "webhook":
-		if !strings.HasPrefix(target, "http://") && !strings.HasPrefix(target, "https://") {
-			return DeliverSink{}, fmt.Errorf("--deliver webhook:<url> requires an http:// or https:// URL, got %q", target)
+		// PATCH: https:// only; http:// allowed for loopback test servers.
+		if err := cliutil.CheckSecureURL(target); err != nil {
+			return DeliverSink{}, fmt.Errorf("--deliver webhook:<url>: %w", err)
 		}
 	default:
 		return DeliverSink{}, fmt.Errorf("unknown --deliver scheme %q (supported: stdout, file, webhook)", scheme)
@@ -89,6 +92,10 @@ func deliverFile(path string, body []byte) error {
 }
 
 func deliverWebhook(url string, body []byte, compact bool) error {
+	// PATCH: re-check here so callers that skip ParseDeliverSink stay covered.
+	if err := cliutil.CheckSecureURL(url); err != nil {
+		return fmt.Errorf("webhook: %w", err)
+	}
 	contentType := "application/json"
 	if compact {
 		contentType = "application/x-ndjson"
@@ -100,7 +107,7 @@ func deliverWebhook(url string, body []byte, compact bool) error {
 	req.Header.Set("Content-Type", contentType)
 	req.Header.Set("User-Agent", "openfda-pp-cli/deliver")
 
-	client := &http.Client{Timeout: 30 * time.Second}
+	client := cliutil.NewSecureHTTPClient(30 * time.Second) // PATCH: hardened TLS
 	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("posting to webhook: %w", err)

@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"openfda-pp-cli/internal/cliutil"
 )
 
 type Config struct {
@@ -73,6 +75,10 @@ func Load(configPath string) (*Config, error) {
 	// Base URL override (used by printing-press verify to point at mock/test servers)
 	if v := os.Getenv("OPENFDA_BASE_URL"); v != "" {
 		cfg.BaseURL = v
+	}
+	// PATCH: refuse non-loopback plaintext http:// base URLs (config or env).
+	if err := cliutil.CheckSecureURL(cfg.BaseURL); err != nil {
+		return nil, fmt.Errorf("base_url: %w", err)
 	}
 	return cfg, nil
 }
