@@ -26,6 +26,35 @@ The generated install path is category-agnostic until this CLI is published. If 
 
 Download a pre-built binary for your platform from the [latest release](https://github.com/mvanhorn/printing-press-library/releases/tag/openfda-current). On macOS, clear the Gatekeeper quarantine: `xattr -d com.apple.quarantine <binary>`. On Unix, mark it executable: `chmod +x <binary>`.
 
+### Verifying releases
+
+<!-- PATCH: release verification docs for Sigstore-signed checksums.txt. -->
+
+Releases published from this repository's `release.yml` workflow (`v*` tags) ship a `checksums.txt`, a Sigstore bundle `checksums.txt.sigstore.json`, and a GitHub build provenance attestation. Download the archive for your platform plus both files into one directory, then check three things.
+
+1. The signature on `checksums.txt` came from this repository's release workflow:
+
+   ```bash
+   cosign verify-blob checksums.txt \
+     --bundle checksums.txt.sigstore.json \
+     --certificate-identity-regexp '^https://github\.com/H179922/openfda-pp-cli/\.github/workflows/release\.yml@refs/tags/v' \
+     --certificate-oidc-issuer https://token.actions.githubusercontent.com
+   ```
+
+2. Your archive matches its line in `checksums.txt`:
+
+   ```bash
+   sha256sum --ignore-missing -c checksums.txt   # macOS: shasum -a 256 --ignore-missing -c checksums.txt
+   ```
+
+3. The build provenance attestation (SLSA) ties `checksums.txt` to this repository and workflow:
+
+   ```bash
+   gh attestation verify checksums.txt --repo H179922/openfda-pp-cli
+   ```
+
+Cryptography status: Sigstore keyless signing is not post-quantum today. The Fulcio certificate and the signature in the bundle use classical ECDSA P-256, and so do GitHub attestations. Treat this as transitional. The release pipeline should move to FIPS 204 ML-DSA once Sigstore and cosign support it (tracked in [sigstore/cosign#5269](https://github.com/sigstore/cosign/issues/5269) and [sigstore/sigstore-go#696](https://github.com/sigstore/sigstore-go/issues/696)). The CLI's own network traffic already prefers hybrid ML-KEM key exchange over TLS 1.3.
+
 <!-- pp-hermes-install-anchor -->
 ## Install for Hermes
 

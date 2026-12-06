@@ -30,6 +30,13 @@
       "summary": "cliutil.CheckSecureURL refuses non-loopback http:// for base_url / OPENFDA_BASE_URL, --deliver webhook:, and OPENFDA_FEEDBACK_ENDPOINT.",
       "reason": "API keys and command output could otherwise be sent in cleartext; loopback http:// stays allowed for mock servers and tests.",
       "files": ["internal/cliutil/tls.go", "internal/config/config.go", "internal/config/config_test.go", "internal/cli/deliver.go", "internal/cli/feedback.go", "internal/cli/transport_guard_test.go"]
+    },
+    {
+      "id": "release-signing",
+      "summary": "GoReleaser signs checksums.txt with cosign (Sigstore bundle checksums.txt.sigstore.json); a SHA-pinned release.yml adds a DefaultGODEBUG tlsmlkem=0 gate, keyless signing, and actions/attest-build-provenance; README documents verification.",
+      "reason": "Release archives had no signature or provenance. Sigstore keyless is classical ECDSA P-256 today, transitional until Sigstore/cosign support FIPS 204 ML-DSA.",
+      "files": [".goreleaser.yaml", ".github/workflows/release.yml", "README.md"],
+      "validated_outcome": "goreleaser release --snapshot signed checksums.txt with a throwaway P-384 key; cosign verify-blob accepted it and rejected a one-byte-tampered copy."
     }
   ]
 }
