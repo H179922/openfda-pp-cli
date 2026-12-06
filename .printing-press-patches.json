@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "applied_at": "2026-12-05",
+  "base_run_id": "20260509-174725",
+  "base_printing_press_version": "4.2.0",
+  "patches": [
+    {
+      "id": "restore-cmd-entrypoints",
+      "summary": "Anchor the binary names in .gitignore and restore cmd/openfda-pp-cli/main.go and cmd/openfda-pp-mcp/main.go.",
+      "reason": "Unanchored 'openfda-pp-cli' / 'openfda-pp-mcp' ignore lines matched the cmd/ directories, so the generated entrypoints never reached git and the Makefile and goreleaser targets failed on a fresh clone.",
+      "files": [".gitignore", "cmd/openfda-pp-cli/main.go", "cmd/openfda-pp-mcp/main.go"],
+      "validated_outcome": "go build ./cmd/... succeeds; the MCP binary answers initialize and tools/list (45 tools) over stdio."
+    },
+    {
+      "id": "go-1.27.3",
+      "summary": "Bump the go.mod go directive from 1.26.3 to 1.27.3.",
+      "reason": "Keeps DefaultGODEBUG empty for both binaries so no compatibility knob can weaken TLS (tlsmlkem, tlssecpmlkem, tlssha1, rsa1024min).",
+      "files": ["go.mod"],
+      "validated_outcome": "go list -f '{{.DefaultGODEBUG}}' ./cmd/... prints empty for both packages."
+    },
+    {
+      "id": "hardened-tls-transport",
+      "summary": "All HTTP clients use cliutil.NewSecureHTTPClient: TLS 1.3 minimum, key exchange limited to X25519MLKEM768, SecP384r1MLKEM1024, and CurveP384.",
+      "reason": "Generated code built bare http.Client values that accepted TLS 1.2 and classical X25519/P-256 key exchange.",
+      "files": ["internal/cliutil/tls.go", "internal/cliutil/tls_test.go", "internal/client/client.go", "internal/cliutil/probe.go", "internal/cli/deliver.go", "internal/cli/feedback.go"],
+      "validated_outcome": "api.fda.gov (2026-12-05) offers no hybrid group and negotiates TLS 1.3 + CurveP384; the CurveP384 fallback keeps the live API working."
+    },
+    {
+      "id": "reject-plaintext-http",
+      "summary": "cliutil.CheckSecureURL refuses non-loopback http:// for base_url / OPENFDA_BASE_URL, --deliver webhook:, and OPENFDA_FEEDBACK_ENDPOINT.",
+      "reason": "API keys and command output could otherwise be sent in cleartext; loopback http:// stays allowed for mock servers and tests.",
+      "files": ["internal/cliutil/tls.go", "internal/config/config.go", "internal/config/config_test.go", "internal/cli/deliver.go", "internal/cli/feedback.go", "internal/cli/transport_guard_test.go"]
+    }
+  ]
+}
